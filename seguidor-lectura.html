@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d1b18;--soft:#6b665e;--read:#a9a49b;--line:#e6e2da;--hl:#FAC775;--hlink:#412402;--acc:#EF9F27;--red:#c23b3b;--redbg:#fcebeb}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+button,select{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px}
+.top .in{max-width:820px;margin:0 auto;text-align:center}
+.tt{font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:13px;color:var(--soft);margin-top:2px;white-space:nowrap}
+.bar{height:5px;background:var(--line);border-radius:5px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+main{max-width:820px;margin:0 auto;padding:20px 16px 170px}
+.page{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,4vw,40px)}
+#txt{font-family:Literata,Georgia,serif;font-size:clamp(18px,2.2vw,22px);line-height:1.95;margin:0}
+#txt p{margin:0 0 1em}
+#txt h2{font-family:Literata,Georgia,serif;font-weight:500;font-size:1.3em;text-align:center;margin:0 0 1em}
+#txt span{cursor:pointer;border-radius:5px;padding:1px 2px;transition:background .15s,color .15s}
+#txt span.r{color:var(--read)}
+#txt span.c{background:var(--hl);color:var(--hlink)}
+#txt span:hover{outline:1px solid var(--line)}
+.hint{text-align:center;font-size:13px;color:var(--soft);margin:12px 0 0}
+.ctl{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.ctl .in{max-width:820px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--card);border-radius:10px;cursor:pointer;white-space:nowrap;font-size:15px}
+.b:hover{background:#f4f2ee}.b:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.b.on{background:var(--redbg);color:var(--red);border-color:#f0c4c4}
+.b.go{background:#1d1b18;color:#fff;border-color:#1d1b18}
+.b svg{width:18px;height:18px;flex:none}
+select{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);max-width:220px;font-size:15px}
+.spd{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.spd button{width:44px;min-height:44px;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.spd button:hover{background:#f4f2ee}.spd button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.spd button svg{width:18px;height:18px}
+#spd{padding:0 6px;font-size:15px;white-space:nowrap;text-align:center}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+.load{max-width:520px;width:calc(100% - 32px);margin:8vh auto 0;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:32px 22px}
+.load h1{font-family:Literata,Georgia,serif;font-weight:500;font-size:clamp(24px,4vw,32px);line-height:1.15;margin:0 0 10px}
+.load p{color:var(--soft);margin:0 0 20px}
+#msg{font-size:14px;color:var(--soft);margin-top:14px;min-height:20px}
+#warn{display:none;max-width:820px;margin:0 auto 12px;background:var(--redbg);color:var(--red);border-radius:10px;padding:10px 14px;font-size:14px;text-align:center}
+@media(max-width:600px){
+ .ctl .in{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .ctl .in .b,.ctl .in select{width:100%;max-width:none;padding:0 8px;font-size:14px}
+ #sel{order:-1}
+ #mic{order:-2}
+ .spd,#other{grid-column:1/-1;justify-content:space-between}
+ #spd{flex:1}
+ main{padding-bottom:250px}
+}
+</style>
+</head>
+<body>
+<div id="vLoad" class="load">
+  <h1>Reading tracker</h1>
+  <p>Load the book as a PDF. It stays saved in this browser and is not uploaded anywhere.</p>
+  <label class="b go" for="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Load book (PDF)</label>
+  <input id="file" type="file" accept="application/pdf" hidden>
+  <div id="msg"></div>
+</div>
+
+<div id="vRead" hidden>
+  <div class="top"><div class="in">
+    <div class="tt" id="title">Libro</div>
+    <div class="meta" id="meta"></div>
+    <div class="bar"><i id="prog"></i></div>
+  </div></div>
+  <main>
+    <div class="page"><div id="txt"></div></div>
+    <p class="hint">Tap any word to continue from there</p>
+  </main>
+  <div class="ctl"><div class="in">
+    <button class="b go" id="mic"></button>
+    <button class="b" id="back" aria-label="Previous word"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
+    <button class="b" id="fwd" aria-label="Next word">Next<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="spd"><button id="slow" aria-label="Slower"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg></button><span id="spd"></span><button id="fast" aria-label="Faster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <select id="sel" aria-label="Chapters"></select>
+    <button class="b" id="other" title="Load another book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM18 19v2"/></svg>Another book</button>
+  </div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const NUMS=['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty','twenty-one','twenty-two','twenty-three','twenty-four','twenty-five','twenty-six','twenty-seven','twenty-eight','twenty-nine','thirty'];
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let book=null,W=[],CH=[],pos=0,curCh=-1,spans=[];
+
+const norm=s=>s.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9áéíóúñü]/g,'');
+
+async function readPdf(file){
+  const lib=window.pdfjsLib;
+  if(!lib){throw new Error('nolib')}
+  lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+  const pages=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    $('msg').textContent='Reading page '+i+' of '+pdf.numPages+'…';
+    const tc=await (await pdf.getPage(i)).getTextContent();
+    const lines=[];let cur='';
+    for(const it of tc.items){cur+=it.str;if(it.hasEOL){lines.push(cur.trim());cur=''}}
+    if(cur.trim())lines.push(cur.trim());
+    pages.push(lines.filter(l=>l.length));
+  }
+  let t='';try{const m=await pdf.getMetadata();t=(m.info&&m.info.Title||'').trim()}catch(e){}
+  return {name:t||file.name.replace(/\.pdf$/i,'').replace(/^[0-9a-f]{6,}[-_]/i,'').replace(/[_-]+/g,' '),pages};
+}
+
+function build(b){
+  W=[];CH=[];
+  const isNum=l=>NUMS.indexOf(l.trim().toLowerCase())+1;
+  b.pages.forEach((lines,pi)=>{
+    const toc=lines.filter(isNum).length>=3;
+    lines.forEach(l=>{
+      const n=isNum(l);
+      if(n&&!toc){const want=CH.length?CH[CH.length-1].n+1:1;if(n===want){CH.push({n,label:'Chapter '+n,start:W.length,head:true});W.push({t:l,k:norm(l),p:pi+1,h:1});return}}
+      const ws=l.split(/\s+/).filter(Boolean);
+      ws.forEach((t,i)=>W.push({t,k:norm(t),p:pi+1,br:i===ws.length-1}));
+    });
+    if(W.length)W[W.length-1].pe=1;
+  });
+  if(!CH.length){for(let s=0;s<W.length;s+=1500)CH.push({n:CH.length+1,label:'Part '+(CH.length+1),start:s})}
+  else if(CH[0].start>0)CH.unshift({n:0,label:'Start',start:0});
+  CH.forEach((c,i)=>c.end=i+1<CH.length?CH[i+1].start:W.length);
+  $('sel').innerHTML=CH.map((c,i)=>'<option value="'+i+'">'+c.label+'</option>').join('');
+  $('title').textContent=b.name;
+}
+
+const chOf=p=>{for(let i=CH.length-1;i>=0;i--)if(p>=CH[i].start)return i;return 0};
+
+function renderCh(i){
+  curCh=i;const c=CH[i];const box=$('txt');box.innerHTML='';spans=[];
+  let para=document.createElement('p');
+  for(let k=c.start;k<c.end;k++){
+    const w=W[k];
+    if(w.h){const h=document.createElement('h2');const s=document.createElement('span');s.textContent=w.t;s.dataset.i=k;h.appendChild(s);box.appendChild(h);spans[k-c.start]=s;continue}
+    const s=document.createElement('span');s.textContent=w.t;s.dataset.i=k;spans[k-c.start]=s;
+    para.appendChild(s);para.appendChild(document.createTextNode(' '));
+    if(w.br&&/[.!?"”’]$/.test(w.t)&&k+1<c.end&&/^["“A-Z]/.test(W[k+1].t)){box.appendChild(para);para=document.createElement('p')}
+  }
+  if(para.childNodes.length)box.appendChild(para);
+  $('sel').value=i;
+}
+
+function paint(scroll){
+  const ci=chOf(Math.min(pos,W.length-1));
+  if(ci!==curCh)renderCh(ci);
+  const c=CH[curCh];
+  spans.forEach((s,j)=>{const k=c.start+j;s.className=k<pos?'r':k===pos?'c':''});
+  const w=W[Math.min(pos,W.length-1)]||{p:1};
+  const pct=W.length?Math.round(pos/W.length*100):0;
+  $('meta').textContent=CH[curCh].label+' · Page '+w.p+' / '+book.pages.length+' · '+pct+'%';
+  $('prog').style.width=pct+'%';
+  store.set('rt_pos_'+book.name,String(pos));
+  if(scroll){const s=spans[pos-c.start];if(s)s.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+}
+function setPos(p,scroll=true){pos=Math.max(0,Math.min(W.length-1,p));paint(scroll)}
+
+const SPEEDS=[['very slow',60],['slow',85],['normal',110],['fast',140],['very fast',170]];
+let sp=parseInt(store.get('rt_speed')||'2',10);if(!(sp>=0&&sp<5))sp=2;
+let timer=null,playing=false,started=false;
+function spdUI(){$('spd').textContent='Speed: '+SPEEDS[sp][0]}
+function playUI(){
+  $('mic').className='b'+(playing?' on':' go');
+  $('mic').innerHTML=playing?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>Pause':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>'+(started?'Continue':'Start');
+}
+function delay(w){let d=60000/SPEEDS[sp][1];if(!w)return d;if(w.h)return d*3;if(/[.!?]["”’)]?$/.test(w.t))return d*2;if(/[,;:—]["”’)]?$/.test(w.t))return d*1.5;return d}
+function tick(){timer=null;if(!playing)return;if(pos>=W.length-1){pause();return}setPos(pos+1);timer=setTimeout(tick,delay(W[pos]))}
+function play(){if(playing)return;playing=true;started=true;playUI();clearTimeout(timer);timer=setTimeout(tick,delay(W[pos]))}
+function pause(){playing=false;clearTimeout(timer);timer=null;playUI()}
+function speed(d){sp=Math.max(0,Math.min(4,sp+d));store.set('rt_speed',String(sp));spdUI()}
+
+function open(b){
+  book=b;build(b);
+  const saved=parseInt(store.get('rt_pos_'+b.name)||'',10);
+  $('vLoad').hidden=true;$('vRead').hidden=false;curCh=-1;
+  const first=CH.findIndex(c=>c.n===1);
+  started=Number.isFinite(saved);pos=Number.isFinite(saved)?saved:(first>0?CH[first].start:0);
+  setPos(pos);playUI();spdUI();
+}
+
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const b=await readPdf(f);if(!b.pages.some(p=>p.length)){$('msg').textContent='This PDF has no readable text.';return}
+    store.set('rt_book',JSON.stringify(b));$('msg').textContent='';open(b)}
+  catch(err){$('msg').textContent=err.message==='nolib'?'An internet connection is needed the first time to read the PDF.':'The PDF could not be read.'}
+});
+$('txt').addEventListener('click',e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!==undefined)setPos(+i,false)});
+$('mic').addEventListener('click',()=>playing?pause():play());
+$('slow').addEventListener('click',()=>speed(-1));
+$('fast').addEventListener('click',()=>speed(1));
+$('back').addEventListener('click',()=>setPos(pos-1));
+$('fwd').addEventListener('click',()=>setPos(pos+1));
+$('sel').addEventListener('change',e=>setPos(CH[+e.target.value].start));
+$('other').addEventListener('click',()=>{pause();store.del('rt_book');$('vRead').hidden=true;$('vLoad').hidden=false;$('msg').textContent='';$('file').value=''});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowRight')setPos(pos+1);if(e.key==='ArrowLeft')setPos(pos-1);if(e.key===' '){e.preventDefault();playing?pause():play()}});
+
+const saved=store.get('rt_book');
+if(saved){try{open(JSON.parse(saved))}catch(e){store.del('rt_book')}}
+}
+</script>
+</body>
+</html>
